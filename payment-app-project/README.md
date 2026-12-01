@@ -57,7 +57,7 @@ npm run dev
 
 The app opens on **http://localhost:5173**. The frontend API base URL is configurable with
 `VITE_API_BASE_URL`; it defaults to the deployed backend at
-`https://new-payment-3.onrender.com/api`.
+`https://newpayment-production.up.railway.app/api`.
 
 ---
 
