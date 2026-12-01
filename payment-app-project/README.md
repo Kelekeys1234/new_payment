@@ -70,3 +70,16 @@ The app opens on **http://localhost:5173**. The frontend API base URL is configu
 - **Frontend**: `npm run build` produces a static `dist/` folder you can deploy to any static
   host (Vercel, Netlify, S3+CloudFront, etc.). Set `VITE_API_BASE_URL` to your deployed
   backend's `/api` URL before building if it differs from the default.
+
+### Wallet email delivery on Render
+
+The backend sends wallet verification codes and payment notifications through the Resend HTTPS
+API by default. In the Render backend service's Environment settings, set:
+
+- `APP_MAIL_PROVIDER=resend`
+- `APP_MAIL_API_KEY` to an API key from Resend
+- `APP_MAIL_FROM` to a sender address on a domain verified in Resend
+
+Redeploy the backend after saving these values. Render Free blocks SMTP ports 25, 465, and 587,
+so the Gmail SMTP configuration is not suitable for that plan. The Vercel frontend includes an
+email verification-code entry step during wallet activation.

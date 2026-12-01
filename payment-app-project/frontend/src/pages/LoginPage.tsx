@@ -54,9 +54,10 @@ export default function LoginPage() {
         return;
       }
       if (!status.activated) {
+        setOtp("");
+        setStep("activate");
         const delivery = await authService.requestOtp(trimmed);
         setNotice(delivery.message);
-        setStep("activate");
       } else {
         setStep("password");
       }
@@ -119,6 +120,21 @@ export default function LoginPage() {
     }
   }
 
+  async function handleResendOtp() {
+    setError(null);
+    setNotice(null);
+    setSubmitting(true);
+    try {
+      const delivery = await authService.requestOtp(identifier.trim());
+      setOtp("");
+      setNotice(delivery.message);
+    } catch (err) {
+      setError(getErrorMessage(err));
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
   function backToPhoneStep() {
     setStep("identifier");
     setError(null);
@@ -136,12 +152,12 @@ export default function LoginPage() {
         <h1 className="page-title">
           {step === "identifier" && "Sign in"}
           {step === "password" && "Enter your password"}
-          {step === "activate" && "Create your password"}
+          {step === "activate" && (identifier.includes("@") ? "Verify your email" : "Verify your phone")}
         </h1>
         <p className="page-subtitle">
           {step === "identifier" && "Enter the email address or phone number you registered with."}
           {step === "password" && "Welcome back. Enter your password to continue."}
-          {step === "activate" && "Choose a password for your wallet account."}
+          {step === "activate" && "Enter the 6-digit verification code, then choose a password for your wallet account."}
         </p>
       </div>
 
@@ -161,6 +177,7 @@ export default function LoginPage() {
               onChange={(e) => setIdentifier(e.target.value)}
               autoFocus
             />
+            {error && <div className="field-error">{error}</div>}
           </div>
 
           {notRegistered && (
@@ -220,7 +237,10 @@ export default function LoginPage() {
       {step === "activate" && (
         <form className="card" onSubmit={handleActivateSubmit} noValidate>
           <div className="field">
-            <label className="field-label" htmlFor="otp">Verification code<span className="field-required">*</span></label>
+            <label className="field-label" htmlFor="otp">
+              {identifier.includes("@") ? "Email verification code" : "SMS verification code"}
+              <span className="field-required">*</span>
+            </label>
             <input id="otp" className={"text-input" + (error ? " has-error" : "")} type="text" inputMode="numeric" autoComplete="one-time-code" placeholder="6-digit code" value={otp} onChange={(e) => setOtp(e.target.value)} autoFocus />
           </div>
           <div className="field">
@@ -253,6 +273,9 @@ export default function LoginPage() {
 
           {notice && <p className="page-subtitle" role="status">{notice}</p>}
           {error && <div className="field-error" style={{ marginBottom: 16 }}>{error}</div>}
+          <button className="btn btn-secondary" type="button" style={{ width: "100%", marginBottom: 10 }} onClick={handleResendOtp} disabled={submitting}>
+            {submitting ? "Sending code..." : "Resend verification code"}
+          </button>
           <button className="btn btn-primary" type="submit" disabled={submitting}>
             {submitting && <span className="spinner" />}
             {submitting ? "Creating account..." : "Create password & continue"}

@@ -79,12 +79,20 @@ public class AuthService {
         user.setOtpRequestedAt(now);
         userRepository.save(user);
 
-        if (isEmail(identifier)) {
-            emailService.sendWalletOtp(user.getEmail(), otp);
-            return MessageResponse.builder().message("A verification code has been sent to your email.").build();
+        try {
+            if (isEmail(identifier)) {
+                emailService.sendWalletOtp(user.getEmail(), otp);
+                return MessageResponse.builder().message("A verification code has been sent to your email.").build();
+            }
+            smsService.sendOtp(user.getPhoneNumber(), otp);
+            return MessageResponse.builder().message("A verification code has been sent to your phone.").build();
+        } catch (RuntimeException deliveryFailure) {
+            user.setOtpCode(null);
+            user.setOtpExpiresAt(null);
+            user.setOtpRequestedAt(null);
+            userRepository.save(user);
+            throw deliveryFailure;
         }
-        smsService.sendOtp(user.getPhoneNumber(), otp);
-        return MessageResponse.builder().message("A verification code has been sent to your phone.").build();
     }
 
     public AuthResponse activateAccount(ActivateAccountRequest request) {

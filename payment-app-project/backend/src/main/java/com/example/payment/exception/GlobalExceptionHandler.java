@@ -61,7 +61,7 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ErrorResponse> handleEmailDeliveryFailure(EmailDeliveryException ex) {
         log.error("Email delivery failed: {}", ex.getMessage(), ex);
         return build(HttpStatus.BAD_GATEWAY,
-                "Could not send the confirmation email. Please try again shortly.", null);
+                "Could not send the email. Check the backend email provider settings and try again.", null);
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)

@@ -45,8 +45,9 @@ app:
       sender-id: Termii
   public-base-url: ${APP_PUBLIC_BASE_URL:https://newpayment-production.up.railway.app}
   mail:
-    provider: ${APP_MAIL_PROVIDER:smtp}
-    from: ${APP_MAIL_FROM:fkelenna@gmail.com}
+    provider: ${APP_MAIL_PROVIDER:resend}
+    api-key: ${APP_MAIL_API_KEY:}
+    from: ${APP_MAIL_FROM:}
   giving:
     admin-email: ${APP_GIVING_ADMIN_EMAIL:fkelenna@gmail.com}
 
