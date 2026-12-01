@@ -16,16 +16,17 @@ export interface AuthStatus {
 }
 
 export interface LoginRequest {
-  phoneNumber: string;
+  identifier: string;
   password: string;
 }
 
 export interface RequestOtpRequest {
-  phoneNumber: string;
+  identifier: string;
 }
 
 export interface ActivateAccountRequest {
-  phoneNumber: string;
+  identifier: string;
+  otp: string;
   password: string;
 }
 

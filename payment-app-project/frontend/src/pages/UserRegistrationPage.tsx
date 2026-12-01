@@ -18,6 +18,7 @@ interface FormErrors {
 
 interface RedirectState {
   phoneNumber?: string;
+  email?: string;
 }
 
 export default function UserRegistrationPage() {
@@ -27,7 +28,7 @@ export default function UserRegistrationPage() {
 
   const [createdBy, setCreatedBy] = useState("");
   const [fullName, setFullName] = useState("");
-  const [email, setEmail] = useState("");
+  const [email, setEmail] = useState(redirectState?.email ?? "");
   const [phoneNumber, setPhoneNumber] = useState(redirectState?.phoneNumber ?? "");
   const [address, setAddress] = useState("");
   const [memberType, setMemberType] = useState<MemberType | "">("");

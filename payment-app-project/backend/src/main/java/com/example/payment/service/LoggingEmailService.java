@@ -18,6 +18,11 @@ import java.time.LocalDateTime;
 public class LoggingEmailService implements EmailService {
 
     @Override
+    public void sendWalletOtp(String toEmail, String otp) {
+        log.info("[EMAIL-STUB] Wallet verification code for {}: {}", toEmail, otp);
+    }
+
+    @Override
     public void sendPaymentConfirmationRequest(String toEmail, String payerName, BigDecimal amount, String currency,
                                                 LocalDateTime submittedAt, String confirmUrl, String rejectUrl) {
         log.info("[EMAIL-STUB] Payment confirmation for {} - {} paid {} {} at {} -> confirm: {} | reject: {}",

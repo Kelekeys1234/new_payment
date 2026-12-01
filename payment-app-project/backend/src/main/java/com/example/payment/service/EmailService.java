@@ -5,6 +5,8 @@ import java.time.LocalDateTime;
 
 public interface EmailService {
 
+    void sendWalletOtp(String toEmail, String otp);
+
     void sendPaymentConfirmationRequest(String toEmail, String payerName, BigDecimal amount, String currency,
                                          LocalDateTime submittedAt, String confirmUrl, String rejectUrl);
 }

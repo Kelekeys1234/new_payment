@@ -70,7 +70,7 @@ public class UserService {
                     "User with phone number " + request.getPhoneNumber() + " already exists");
         });
         String email = request.getEmail() == null || request.getEmail().isBlank()
-                ? null : request.getEmail().trim();
+                ? null : request.getEmail().trim().toLowerCase(java.util.Locale.ROOT);
         if (email != null) {
             userRepository.findByEmailIgnoreCase(email).ifPresent(existing -> {
                 throw new DuplicateUserException("User with email " + email + " already exists");
@@ -107,15 +107,18 @@ public class UserService {
                     throw new DuplicateUserException(
                             "User with phone number " + request.getPhoneNumber() + " already exists");
                 });
-        userRepository.findByEmailIgnoreCase(request.getEmail())
-                .filter(existing -> !existing.getId().equals(id))
-                .ifPresent(existing -> {
-                    throw new DuplicateUserException(
-                            "User with email " + request.getEmail() + " already exists");
-                });
+        String email = request.getEmail() == null || request.getEmail().isBlank()
+                ? null : request.getEmail().trim().toLowerCase(java.util.Locale.ROOT);
+        if (email != null) {
+            userRepository.findByEmailIgnoreCase(email)
+                    .filter(existing -> !existing.getId().equals(id))
+                    .ifPresent(existing -> {
+                        throw new DuplicateUserException("User with email " + email + " already exists");
+                    });
+        }
 
         user.setFullName(request.getFullName());
-        user.setEmail(request.getEmail());
+        user.setEmail(email);
         user.setPhoneNumber(normalizedPhone);
         user.setAddress(request.getAddress());
         user.setMemberType(request.getMemberType());

@@ -30,6 +30,8 @@ spring:
 app:
   receipts:
     upload-dir: ${RECEIPT_UPLOAD_DIR:./uploads/receipts}
+    # Receipt uploads work without Google Cloud Vision. Set true only when Vision is configured.
+    verify-amount: ${RECEIPT_VERIFY_AMOUNT:false}
   security:
     # IMPORTANT: override APP_JWT_SECRET in any real deployment (HS256 needs >= 32 bytes).
     jwt-secret: ${APP_JWT_SECRET:dev-only-change-me-32-bytes-minimum-secret-key}

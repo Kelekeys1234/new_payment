@@ -21,22 +21,27 @@ import java.util.UUID;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-/** Stores a transfer receipt only after OCR confirms the submitted amount appears on it. */
+/** Validates and stores transfer receipt images. OCR amount verification is optional. */
 @Service
 public class ReceiptVerificationService {
     private static final long MAX_RECEIPT_BYTES = 8L * 1024 * 1024;
     private static final Pattern AMOUNT_PATTERN = Pattern.compile("(?<![0-9])(?:[₦$€£]|NGN|USD|EUR|GBP)?\\s*([0-9]{1,3}(?:,[0-9]{3})*(?:\\.[0-9]{1,2})?|[0-9]+(?:\\.[0-9]{1,2})?)(?![0-9])", Pattern.CASE_INSENSITIVE);
     private final Path receiptDirectory;
+    private final boolean verifyAmount;
 
-    public ReceiptVerificationService(@Value("${app.receipts.upload-dir}") String uploadDirectory) {
+    public ReceiptVerificationService(@Value("${app.receipts.upload-dir}") String uploadDirectory,
+                                      @Value("${app.receipts.verify-amount:false}") boolean verifyAmount) {
         this.receiptDirectory = Path.of(uploadDirectory).toAbsolutePath().normalize();
+        this.verifyAmount = verifyAmount;
     }
 
     public String verifyAndStore(MultipartFile receipt, BigDecimal expectedAmount, Currency currency) {
         validateFile(receipt);
-        String text = extractText(receipt);
-        if (!containsAmount(text, expectedAmount)) {
-            throw new IllegalArgumentException("The amount on the transfer receipt does not match the amount entered. Please upload the correct receipt or update the amount.");
+        if (verifyAmount) {
+            String text = extractText(receipt);
+            if (!containsAmount(text, expectedAmount)) {
+                throw new IllegalArgumentException("The amount on the transfer receipt does not match the amount entered. Please upload the correct receipt or update the amount.");
+            }
         }
         return store(receipt);
     }

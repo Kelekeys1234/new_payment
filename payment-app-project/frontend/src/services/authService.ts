@@ -8,13 +8,13 @@ import type {
 } from "../types/Auth";
 
 export const authService = {
-  async status(phone: string): Promise<AuthStatus> {
-    const { data } = await api.get<AuthStatus>("/auth/status", { params: { phone } });
+  async status(identifier: string): Promise<AuthStatus> {
+    const { data } = await api.get<AuthStatus>("/auth/status", { params: { identifier } });
     return data;
   },
 
-  async requestOtp(phoneNumber: string): Promise<{ message: string }> {
-    const { data } = await api.post<{ message: string }>("/auth/request-otp", { phoneNumber });
+  async requestOtp(identifier: string): Promise<{ message: string }> {
+    const { data } = await api.post<{ message: string }>("/auth/request-otp", { identifier });
     return data;
   },
 

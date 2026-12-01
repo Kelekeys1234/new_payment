@@ -34,19 +34,22 @@ public class AuthService {
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
     private final SmsService smsService;
+    private final EmailService emailService;
     private final String superAdminPhone;
 
     public AuthService(UserRepository userRepository, PasswordEncoder passwordEncoder, JwtService jwtService,
-                        SmsService smsService, @Value("${app.security.super-admin-phone}") String superAdminPhone) {
+                        SmsService smsService, EmailService emailService,
+                        @Value("${app.security.super-admin-phone}") String superAdminPhone) {
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
         this.jwtService = jwtService;
         this.smsService = smsService;
+        this.emailService = emailService;
         this.superAdminPhone = superAdminPhone;
     }
 
-    public AuthStatusResponse status(String phoneNumber) {
-        return findUser(phoneNumber)
+    public AuthStatusResponse status(String identifier) {
+        return findUser(identifier)
                 .map(user -> AuthStatusResponse.builder()
                         .registered(true)
                         .activated(user.getPasswordHash() != null)
@@ -54,11 +57,14 @@ public class AuthService {
                 .orElse(AuthStatusResponse.builder().registered(false).activated(false).build());
     }
 
-    public MessageResponse requestOtp(String phoneNumber) {
-        User user = findUserOrThrow(phoneNumber);
+    public MessageResponse requestOtp(String identifier) {
+        User user = findUserOrThrow(identifier);
         if (user.getPasswordHash() != null) {
             throw new AccountAlreadyActivatedException(
                     "This account already has a password set. Please log in instead.");
+        }
+        if (isEmail(identifier) && (user.getEmail() == null || user.getEmail().isBlank())) {
+            throw new IllegalArgumentException("No email address is registered for this account.");
         }
 
         LocalDateTime now = LocalDateTime.now();
@@ -73,15 +79,23 @@ public class AuthService {
         user.setOtpRequestedAt(now);
         userRepository.save(user);
 
+        if (isEmail(identifier)) {
+            emailService.sendWalletOtp(user.getEmail(), otp);
+            return MessageResponse.builder().message("A verification code has been sent to your email.").build();
+        }
         smsService.sendOtp(user.getPhoneNumber(), otp);
         return MessageResponse.builder().message("A verification code has been sent to your phone.").build();
     }
 
     public AuthResponse activateAccount(ActivateAccountRequest request) {
-        User user = findUserOrThrow(request.getPhoneNumber());
+        User user = findUserOrThrow(request.getIdentifier());
         if (user.getPasswordHash() != null) {
             throw new AccountAlreadyActivatedException(
                     "This account already has a password set. Please log in instead.");
+        }
+        if (user.getOtpCode() == null || !user.getOtpCode().equals(request.getOtp())
+                || user.getOtpExpiresAt() == null || user.getOtpExpiresAt().isBefore(LocalDateTime.now())) {
+            throw new InvalidOtpException("The verification code is invalid or expired. Request a new code.");
         }
         user.setPasswordHash(passwordEncoder.encode(request.getPassword()));
         user.setOtpCode(null);
@@ -93,10 +107,10 @@ public class AuthService {
     }
 
     public AuthResponse login(LoginRequest request) {
-        User user = findUser(request.getPhoneNumber()).orElse(null);
+        User user = findUser(request.getIdentifier()).orElse(null);
         if (user == null || user.getPasswordHash() == null
                 || !passwordEncoder.matches(request.getPassword(), user.getPasswordHash())) {
-            throw new InvalidCredentialsException("Invalid phone number or password.");
+            throw new InvalidCredentialsException("Invalid email/phone number or password.");
         }
         return issueToken(user);
     }
@@ -114,17 +128,24 @@ public class AuthService {
         return toAuthUserResponse(user);
     }
 
-    private User findUserOrThrow(String phoneNumber) {
-        return findUser(phoneNumber)
+    private User findUserOrThrow(String identifier) {
+        return findUser(identifier)
                 .orElseThrow(() -> new ResourceNotFoundException(
-                        "No user found with phone number " + phoneNumber + ". Please register first."));
+                        "No user found with email or phone number " + identifier + ". Please register first."));
     }
 
-    private java.util.Optional<User> findUser(String phoneNumber) {
-        return PhoneUtils.lookupVariants(phoneNumber).stream()
+    private java.util.Optional<User> findUser(String identifier) {
+        if (isEmail(identifier)) {
+            return userRepository.findByEmailIgnoreCase(identifier.trim());
+        }
+        return PhoneUtils.lookupVariants(identifier).stream()
                 .map(userRepository::findByPhoneNumber)
                 .flatMap(java.util.Optional::stream)
                 .findFirst();
+    }
+
+    private boolean isEmail(String identifier) {
+        return identifier != null && identifier.contains("@");
     }
 
     private AuthResponse issueToken(User user) {

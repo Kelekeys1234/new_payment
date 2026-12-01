@@ -29,13 +29,16 @@ public class AuthController {
     private final AuthService authService;
 
     @GetMapping("/status")
-    public ResponseEntity<AuthStatusResponse> status(@RequestParam String phone) {
-        return ResponseEntity.ok(authService.status(phone));
+    public ResponseEntity<AuthStatusResponse> status(@RequestParam(required = false) String identifier,
+                                                      @RequestParam(required = false) String phone) {
+        String value = identifier != null ? identifier : phone;
+        if (value == null || value.isBlank()) throw new IllegalArgumentException("Email or phone number is required.");
+        return ResponseEntity.ok(authService.status(value));
     }
 
     @PostMapping("/request-otp")
     public ResponseEntity<MessageResponse> requestOtp(@Valid @RequestBody RequestOtpRequest request) {
-        return ResponseEntity.ok(authService.requestOtp(request.getPhoneNumber()));
+        return ResponseEntity.ok(authService.requestOtp(request.getIdentifier()));
     }
 
     @PostMapping("/activate")
