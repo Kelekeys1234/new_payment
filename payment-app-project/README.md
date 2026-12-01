@@ -71,15 +71,14 @@ The app opens on **http://localhost:5173**. The frontend API base URL is configu
   host (Vercel, Netlify, S3+CloudFront, etc.). Set `VITE_API_BASE_URL` to your deployed
   backend's `/api` URL before building if it differs from the default.
 
-### Wallet email delivery on Render
+### Wallet email delivery
 
-The backend sends wallet verification codes and payment notifications through the Resend HTTPS
-API by default. In the Render backend service's Environment settings, set:
+The backend uses the configured SMTP mail account by default for wallet verification codes and
+payment notifications. Set `APP_MAIL_PROVIDER=smtp`, `APP_MAIL_USERNAME`, `APP_MAIL_PASSWORD`,
+and optionally `APP_MAIL_FROM` in the backend hosting environment. For Gmail, use a Google
+App Password rather than the normal account password. The sender defaults to the SMTP username.
 
-- `APP_MAIL_PROVIDER=resend`
-- `APP_MAIL_API_KEY` to an API key from Resend
-- `APP_MAIL_FROM` to a sender address on a domain verified in Resend
-
-Redeploy the backend after saving these values. Render Free blocks SMTP ports 25, 465, and 587,
-so the Gmail SMTP configuration is not suitable for that plan. The Vercel frontend includes an
-email verification-code entry step during wallet activation.
+Railway allows outbound SMTP only on its Pro plan. Free, Trial, and Hobby plans need an HTTPS
+email provider such as Resend instead; for that setup use `APP_MAIL_PROVIDER=resend`,
+`APP_MAIL_API_KEY`, and a verified-domain `APP_MAIL_FROM`. The Vercel frontend includes the
+verification-code entry step during wallet activation.
