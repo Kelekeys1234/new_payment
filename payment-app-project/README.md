@@ -73,12 +73,8 @@ The app opens on **http://localhost:5173**. The frontend API base URL is configu
 
 ### Wallet email delivery
 
-The backend uses the configured SMTP mail account by default for wallet verification codes and
-payment notifications. Set `APP_MAIL_PROVIDER=smtp`, `APP_MAIL_USERNAME`, `APP_MAIL_PASSWORD`,
-and optionally `APP_MAIL_FROM` in the backend hosting environment. For Gmail, use a Google
-App Password rather than the normal account password. The sender defaults to the SMTP username.
-
-Railway allows outbound SMTP only on its Pro plan. Free, Trial, and Hobby plans need an HTTPS
-email provider such as Resend instead; for that setup use `APP_MAIL_PROVIDER=resend`,
-`APP_MAIL_API_KEY`, and a verified-domain `APP_MAIL_FROM`. The Vercel frontend includes the
-verification-code entry step during wallet activation.
+The backend uses Resend's HTTPS API by default for wallet verification codes and payment
+notifications. Set `APP_MAIL_API_KEY` to a Resend API key and `APP_MAIL_FROM` to a sender on a
+verified domain in the backend hosting environment. Railway Free, Trial, and Hobby plans require
+an HTTPS email API because outbound SMTP is available only on Railway Pro. The Vercel frontend
+includes the verification-code entry step during wallet activation.
