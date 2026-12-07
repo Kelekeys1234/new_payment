@@ -94,7 +94,7 @@ export default function PaymentForm({ onSubmitted }: { onSubmitted?: () => void 
     if (isVisitor === false && lookupStatus === "not-found") {
       alert("This phone number was not found in Nehemiah Builders Partners records. Please register first.");
       const value = contact.trim();
-      navigate("/register", { state: EMAIL_PATTERN.test(value) ? { email: value } : { phoneNumber: value } });
+      navigate("/register", { state: { contact: value } });
     }
   }, [isVisitor, lookupStatus, contact, navigate]);
 

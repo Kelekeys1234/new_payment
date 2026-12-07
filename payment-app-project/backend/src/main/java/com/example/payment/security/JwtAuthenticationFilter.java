@@ -49,13 +49,13 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         String header = request.getHeader("Authorization");
         if (header != null && header.startsWith("Bearer ")) {
             String token = header.substring(7);
-            String phoneNumber = jwtService.extractPhoneNumber(token);
-            if (phoneNumber != null) {
-                Optional<User> userOpt = userRepository.findByPhoneNumber(phoneNumber);
+            Long userId = jwtService.extractUserId(token);
+            if (userId != null) {
+                Optional<User> userOpt = userRepository.findById(userId);
                 if (userOpt.isPresent()) {
                     authenticate(userOpt.get());
                 } else {
-                    log.debug("JWT valid but no user found for phone {}", phoneNumber);
+                    log.debug("JWT valid but no user found for id {}", userId);
                 }
             }
         }
@@ -63,7 +63,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
     }
 
     private void authenticate(User user) {
-        boolean superAdmin = PhoneUtils.lookupVariants(superAdminPhone)
+        boolean superAdmin = user.getPhoneNumber() != null && PhoneUtils.lookupVariants(superAdminPhone)
                 .contains(PhoneUtils.normalize(user.getPhoneNumber()));
         boolean admin = superAdmin || Boolean.TRUE.equals(user.getAdmin());
 

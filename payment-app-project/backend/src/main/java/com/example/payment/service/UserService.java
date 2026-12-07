@@ -71,17 +71,24 @@ public class UserService {
     }
 
     /**
-     * Full registration flow. Email is required and must be unique.
+     * Full registration flow. A unique email address or phone number is required.
      */
     public UserResponse createUser(CreateUserRequest request) {
-        String normalizedPhone = normalizePhone(request.getPhoneNumber());
-
-        findUserByPhoneNumber(normalizedPhone).ifPresent(existing -> {
-            throw new DuplicateUserException(
-                    "User with phone number " + request.getPhoneNumber() + " already exists");
-        });
-        String email = request.getEmail() == null || request.getEmail().isBlank()
-                ? null : request.getEmail().trim().toLowerCase(java.util.Locale.ROOT);
+        String contact = request.getContact().trim();
+        boolean isEmail = contact.contains("@");
+        String email = isEmail ? contact.toLowerCase(java.util.Locale.ROOT) : null;
+        String normalizedPhone = isEmail ? null : normalizePhone(contact);
+        if (isEmail && !contact.matches("^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$")) {
+            throw new IllegalArgumentException("Enter a valid email address or phone number.");
+        }
+        if (!isEmail && !contact.matches("^\\+?[0-9]{7,15}$")) {
+            throw new IllegalArgumentException("Enter a valid email address or phone number.");
+        }
+        if (normalizedPhone != null) {
+            findUserByPhoneNumber(normalizedPhone).ifPresent(existing -> {
+                throw new DuplicateUserException("User with phone number " + contact + " already exists");
+            });
+        }
         if (email != null) {
             userRepository.findByEmailIgnoreCase(email).ifPresent(existing -> {
                 throw new DuplicateUserException("User with email " + email + " already exists");
@@ -112,22 +119,32 @@ public class UserService {
         User user = userRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("User with id " + id + " was not found"));
 
-        String normalizedPhone = normalizePhone(request.getPhoneNumber());
-
-        findUserByPhoneNumber(normalizedPhone)
-                .filter(existing -> !existing.getId().equals(id))
-                .ifPresent(existing -> {
-                    throw new DuplicateUserException(
-                            "User with phone number " + request.getPhoneNumber() + " already exists");
-                });
+        String normalizedPhone = request.getPhoneNumber() == null || request.getPhoneNumber().isBlank()
+                ? null : normalizePhone(request.getPhoneNumber());
+        if (normalizedPhone != null) {
+            if (!normalizedPhone.matches("^\\+?[0-9]{7,15}$")) {
+                throw new IllegalArgumentException("Enter a valid phone number.");
+            }
+            findUserByPhoneNumber(normalizedPhone)
+                    .filter(existing -> !existing.getId().equals(id))
+                    .ifPresent(existing -> {
+                        throw new DuplicateUserException("User with phone number " + normalizedPhone + " already exists");
+                    });
+        }
         String email = request.getEmail() == null || request.getEmail().isBlank()
                 ? null : request.getEmail().trim().toLowerCase(java.util.Locale.ROOT);
         if (email != null) {
+            if (!email.matches("^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$")) {
+                throw new IllegalArgumentException("Enter a valid email address.");
+            }
             userRepository.findByEmailIgnoreCase(email)
                     .filter(existing -> !existing.getId().equals(id))
                     .ifPresent(existing -> {
                         throw new DuplicateUserException("User with email " + email + " already exists");
                     });
+        }
+        if (email == null && normalizedPhone == null) {
+            throw new IllegalArgumentException("Provide an email address or phone number.");
         }
 
         user.setFullName(request.getFullName());

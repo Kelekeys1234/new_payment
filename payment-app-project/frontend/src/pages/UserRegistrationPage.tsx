@@ -10,13 +10,13 @@ const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 interface FormErrors {
   createdBy?: string;
   fullName?: string;
-  email?: string;
-  phoneNumber?: string;
+  contact?: string;
   address?: string;
   memberType?: string;
 }
 
 interface RedirectState {
+  contact?: string;
   phoneNumber?: string;
   email?: string;
 }
@@ -28,8 +28,8 @@ export default function UserRegistrationPage() {
 
   const [createdBy, setCreatedBy] = useState("");
   const [fullName, setFullName] = useState("");
-  const [email, setEmail] = useState(redirectState?.email ?? "");
-  const [phoneNumber, setPhoneNumber] = useState(redirectState?.phoneNumber ?? "");
+  const [contact, setContact] = useState(redirectState?.contact
+    ?? redirectState?.email ?? redirectState?.phoneNumber ?? "");
   const [address, setAddress] = useState("");
   const [memberType, setMemberType] = useState<MemberType | "">("");
 
@@ -42,15 +42,11 @@ export default function UserRegistrationPage() {
     const next: FormErrors = {};
     if (!createdBy.trim()) next.createdBy = "Created by is required.";
     if (!fullName.trim()) next.fullName = "Full name is required.";
-    if (!email.trim()) {
-      next.email = "Email is required.";
-    } else if (!EMAIL_PATTERN.test(email.trim())) {
-      next.email = "Enter a valid email address.";
-    }
-    if (!phoneNumber.trim()) {
-      next.phoneNumber = "Phone number is required.";
-    } else if (!PHONE_PATTERN.test(phoneNumber.trim())) {
-      next.phoneNumber = "Enter a valid phone number (digits only, 7-15 characters).";
+    const identifier = contact.trim();
+    if (!identifier) {
+      next.contact = "Enter your email address or phone number.";
+    } else if (!EMAIL_PATTERN.test(identifier) && !PHONE_PATTERN.test(identifier)) {
+      next.contact = "Enter a valid email address or phone number.";
     }
     if (!address.trim()) next.address = "Address is required.";
     if (!memberType) next.memberType = "Select member or worker.";
@@ -69,8 +65,7 @@ export default function UserRegistrationPage() {
       const user = await userService.create({
         createdBy: createdBy.trim(),
         fullName: fullName.trim(),
-        email: email.trim(),
-        phoneNumber: phoneNumber.trim(),
+        contact: contact.trim(),
         address: address.trim(),
         memberType: memberType as MemberType,
       });
@@ -85,8 +80,7 @@ export default function UserRegistrationPage() {
   function resetForm() {
     setCreatedBy("");
     setFullName("");
-    setEmail("");
-    setPhoneNumber("");
+    setContact("");
     setAddress("");
     setMemberType("");
     setErrors({});
@@ -127,7 +121,7 @@ export default function UserRegistrationPage() {
         <p className="page-eyebrow">Registration</p>
         <h1 className="page-title">NEHEMIAH BUILDERS PARTNERS INTERNATIONAL REGISTRATION</h1>
         <p className="page-subtitle">
-          {redirectState?.phoneNumber || redirectState?.email
+          {redirectState?.contact || redirectState?.phoneNumber || redirectState?.email
             ? "We couldn't find this email or phone number in our membership records. Please complete registration below."
             : "Register a new member or worker."}
         </p>
@@ -165,41 +159,18 @@ export default function UserRegistrationPage() {
         </div>
 
         <div className="field">
-          <label className="field-label" htmlFor="email">
-            Email<span className="field-required">*</span>
+          <label className="field-label" htmlFor="contact">
+            Email or phone number<span className="field-required">*</span>
           </label>
           <input
-            id="email"
-            className={"text-input" + (errors.email ? " has-error" : "")}
-            type="email"
-            placeholder="name@example.com"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
+            id="contact"
+            className={"text-input" + (errors.contact ? " has-error" : "")}
+            type="text"
+            placeholder="name@example.com or 08012345678"
+            value={contact}
+            onChange={(e) => setContact(e.target.value)}
           />
-          {errors.email && <div className="field-error">{errors.email}</div>}
-        </div>
-
-        <div className="field">
-          <label className="field-label" htmlFor="phoneNumber">
-            Phone number<span className="field-required">*</span>
-          </label>
-          <div className="phone-row">
-            <div className="select-wrap phone-code">
-              <select className="select-input" defaultValue="+234" disabled>
-                <option value="+234">🇳🇬 +234</option>
-              </select>
-            </div>
-            <input
-              id="phoneNumber"
-              className={"text-input" + (errors.phoneNumber ? " has-error" : "")}
-              type="tel"
-              inputMode="numeric"
-              placeholder="08012345678"
-              value={phoneNumber}
-              onChange={(e) => setPhoneNumber(e.target.value)}
-            />
-          </div>
-          {errors.phoneNumber && <div className="field-error">{errors.phoneNumber}</div>}
+          {errors.contact && <div className="field-error">{errors.contact}</div>}
         </div>
 
         <div className="field">

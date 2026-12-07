@@ -3,7 +3,7 @@ import type { MemberType } from "./User";
 export interface AuthUser {
   id: number;
   fullName: string;
-  phoneNumber: string;
+  phoneNumber: string | null;
   email: string | null;
   memberType: MemberType | null;
   admin: boolean;

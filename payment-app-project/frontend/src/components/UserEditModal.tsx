@@ -28,7 +28,7 @@ export default function UserEditModal({
   const [createdBy, setCreatedBy] = useState(user.createdBy);
   const [fullName, setFullName] = useState(user.fullName);
   const [email, setEmail] = useState(user.email ?? "");
-  const [phoneNumber, setPhoneNumber] = useState(user.phoneNumber);
+  const [phoneNumber, setPhoneNumber] = useState(user.phoneNumber ?? "");
   const [address, setAddress] = useState(user.address ?? "");
   const [memberType, setMemberType] = useState<MemberType | "">(user.memberType ?? "");
 
@@ -40,15 +40,14 @@ export default function UserEditModal({
     const next: FormErrors = {};
     if (!createdBy.trim()) next.createdBy = "Created by is required.";
     if (!fullName.trim()) next.fullName = "Full name is required.";
-    if (!email.trim()) {
-      next.email = "Email is required.";
-    } else if (!EMAIL_PATTERN.test(email.trim())) {
+    if (email.trim() && !EMAIL_PATTERN.test(email.trim())) {
       next.email = "Enter a valid email address.";
     }
-    if (!phoneNumber.trim()) {
-      next.phoneNumber = "Phone number is required.";
-    } else if (!PHONE_PATTERN.test(phoneNumber.trim())) {
+    if (phoneNumber.trim() && !PHONE_PATTERN.test(phoneNumber.trim())) {
       next.phoneNumber = "Enter a valid phone number (digits only, 7-15 characters).";
+    }
+    if (!email.trim() && !phoneNumber.trim()) {
+      next.email = "Keep at least one email address or phone number.";
     }
     if (!address.trim()) next.address = "Address is required.";
     if (!memberType) next.memberType = "Select member or worker.";
@@ -67,8 +66,8 @@ export default function UserEditModal({
       const updated = await userService.update(user.id, {
         createdBy: createdBy.trim(),
         fullName: fullName.trim(),
-        email: email.trim(),
-        phoneNumber: phoneNumber.trim(),
+        email: email.trim() || undefined,
+        phoneNumber: phoneNumber.trim() || undefined,
         address: address.trim(),
         memberType: memberType as MemberType,
       });
@@ -113,7 +112,7 @@ export default function UserEditModal({
 
         <div className="field">
           <label className="field-label" htmlFor="editEmail">
-            Email<span className="field-required">*</span>
+            Email
           </label>
           <input
             id="editEmail"
@@ -127,7 +126,7 @@ export default function UserEditModal({
 
         <div className="field">
           <label className="field-label" htmlFor="editPhoneNumber">
-            Phone number<span className="field-required">*</span>
+            Phone number <span className="field-hint">(provide email or phone)</span>
           </label>
           <input
             id="editPhoneNumber"

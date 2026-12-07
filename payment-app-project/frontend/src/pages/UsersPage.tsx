@@ -43,7 +43,9 @@ export default function UsersPage() {
     const q = query.trim().toLowerCase();
     if (!q) return users;
     return users.filter(
-      (u) => u.fullName.toLowerCase().includes(q) || u.phoneNumber.toLowerCase().includes(q)
+      (u) => u.fullName.toLowerCase().includes(q)
+        || (u.phoneNumber ?? "").toLowerCase().includes(q)
+        || (u.email ?? "").toLowerCase().includes(q)
     );
   }, [users, query]);
 
@@ -108,7 +110,7 @@ export default function UsersPage() {
               <Link to={`/users/${u.id}`} className="user-list-item">
                 <div>
                   <div className="user-list-name">{u.fullName}</div>
-                  <div className="user-list-phone">{u.phoneNumber}</div>
+                  <div className="user-list-phone">{u.phoneNumber ?? u.email ?? "No contact"}</div>
                 </div>
                 <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
                   {u.memberType && <span className="pill">{MEMBER_TYPE_LABELS[u.memberType]}</span>}

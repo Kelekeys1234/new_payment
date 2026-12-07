@@ -46,4 +46,14 @@ public class JwtService {
             return null;
         }
     }
+
+    public Long extractUserId(String token) {
+        try {
+            Claims claims = Jwts.parser().verifyWith(key).build().parseSignedClaims(token).getPayload();
+            Object userId = claims.get("uid");
+            return userId instanceof Number number ? number.longValue() : null;
+        } catch (JwtException | IllegalArgumentException e) {
+            return null;
+        }
+    }
 }

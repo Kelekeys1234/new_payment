@@ -187,7 +187,7 @@ export default function LoginPage() {
                 className="btn btn-secondary btn-small"
                 type="button"
                 style={{ marginLeft: "auto" }}
-                onClick={() => navigate("/register", { state: { phoneNumber: identifier.trim().includes("@") ? "" : identifier.trim(), email: identifier.trim().includes("@") ? identifier.trim() : "" } })}
+                onClick={() => navigate("/register", { state: { contact: identifier.trim() } })}
               >
               Join
               </button>

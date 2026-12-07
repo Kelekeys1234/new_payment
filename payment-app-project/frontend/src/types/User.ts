@@ -11,7 +11,7 @@ export interface User {
   id: number;
   fullName: string;
   email: string | null;
-  phoneNumber: string;
+  phoneNumber: string | null;
   address: string | null;
   memberType: MemberType | null;
   createdBy: string;
@@ -21,8 +21,7 @@ export interface User {
 export interface CreateUserRequest {
   createdBy: string;
   fullName: string;
-  email: string;
-  phoneNumber: string;
+  contact: string;
   address: string;
   memberType: MemberType;
 }
@@ -30,8 +29,8 @@ export interface CreateUserRequest {
 export interface UpdateUserRequest {
   createdBy: string;
   fullName: string;
-  email: string;
-  phoneNumber: string;
+  email?: string;
+  phoneNumber?: string;
   address: string;
   memberType: MemberType;
 }

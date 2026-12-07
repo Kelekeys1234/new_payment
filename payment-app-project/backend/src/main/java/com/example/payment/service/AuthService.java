@@ -157,7 +157,8 @@ public class AuthService {
     }
 
     private AuthResponse issueToken(User user) {
-        String token = jwtService.generateToken(user.getId(), user.getPhoneNumber());
+        String token = jwtService.generateToken(user.getId(),
+                user.getPhoneNumber() != null ? user.getPhoneNumber() : user.getEmail());
         return AuthResponse.builder()
                 .token(token)
                 .user(toAuthUserResponse(user))
@@ -165,7 +166,7 @@ public class AuthService {
     }
 
     private AuthUserResponse toAuthUserResponse(User user) {
-        boolean superAdmin = PhoneUtils.lookupVariants(superAdminPhone)
+        boolean superAdmin = user.getPhoneNumber() != null && PhoneUtils.lookupVariants(superAdminPhone)
                 .contains(PhoneUtils.normalize(user.getPhoneNumber()));
         boolean admin = superAdmin || Boolean.TRUE.equals(user.getAdmin());
         return AuthUserResponse.builder()

@@ -108,7 +108,7 @@ export default function UserDetailsPage() {
           <div className="page-header">
             <p className="page-eyebrow">User</p>
             <h1 className="page-title">{summary.user.fullName}</h1>
-            <p className="page-subtitle mono">{summary.user.phoneNumber}</p>
+            <p className="page-subtitle mono">{summary.user.phoneNumber ?? summary.user.email}</p>
             <p className="page-subtitle">
               {summary.user.email && <>{summary.user.email} · </>}
               {summary.user.address && <>{summary.user.address} · </>}
