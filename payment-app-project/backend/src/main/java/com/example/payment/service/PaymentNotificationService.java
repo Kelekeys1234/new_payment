@@ -42,11 +42,9 @@ public class PaymentNotificationService {
     @Async
     public void notifyUserJoined(UserResponse user) {
         if (user.getEmail() == null || user.getEmail().isBlank()) return;
-        String name = escapeHtml(user.getFullName());
         try {
             emailService.sendMessage(user.getEmail(), "Welcome to Nehemiah Builders",
-                    "<div style=\"font-family:Arial,sans-serif\"><h2>Welcome, " + name + "!</h2>"
-                            + "<p>Your Nehemiah Builders Partners account has been created successfully.</p></div>");
+                    EmailTemplates.welcome(user.getFullName()));
         } catch (Exception e) {
             log.error("Failed to send registration email to user {}: {}", user.getId(), e.getMessage(), e);
         }
@@ -58,19 +56,11 @@ public class PaymentNotificationService {
         if (recipientEmail == null || recipientEmail.isBlank()) return;
         try {
             emailService.sendMessage(recipientEmail, "Your payment has been verified",
-                    "<div style=\"font-family:Arial,sans-serif\"><h2>Payment verified</h2><p>Hello "
-                            + escapeHtml(payerName) + ",</p><p>Your payment of <strong>" + amount + " "
-                            + escapeHtml(currency) + "</strong> has been verified.</p><p>Reference: "
-                            + escapeHtml(paymentId) + "</p></div>");
+                    EmailTemplates.paymentVerified(payerName, amount, currency, paymentId));
         } catch (Exception e) {
             log.error("Failed to send payment verification email for payment {}: {}", paymentId,
                     e.getMessage(), e);
         }
     }
 
-    private String escapeHtml(String value) {
-        if (value == null) return "";
-        return value.replace("&", "&amp;").replace("<", "&lt;")
-                .replace(">", "&gt;").replace("\"", "&quot;").replace("'", "&#39;");
-    }
 }
