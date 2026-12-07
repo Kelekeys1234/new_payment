@@ -9,4 +9,6 @@ public interface EmailService {
 
     void sendPaymentConfirmationRequest(String toEmail, String payerName, BigDecimal amount, String currency,
                                          LocalDateTime submittedAt, String confirmUrl, String rejectUrl);
+
+    void sendMessage(String toEmail, String subject, String html);
 }

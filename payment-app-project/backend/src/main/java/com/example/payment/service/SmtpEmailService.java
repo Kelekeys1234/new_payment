@@ -82,4 +82,19 @@ public class SmtpEmailService implements EmailService {
             throw new EmailDeliveryException("Failed to send payment confirmation email to " + toEmail, e);
         }
     }
+
+    @Override
+    public void sendMessage(String toEmail, String subject, String html) {
+        try {
+            MimeMessage message = mailSender.createMimeMessage();
+            MimeMessageHelper helper = new MimeMessageHelper(message, "UTF-8");
+            helper.setFrom(fromAddress);
+            helper.setTo(toEmail);
+            helper.setSubject(subject);
+            helper.setText(html, true);
+            mailSender.send(message);
+        } catch (Exception e) {
+            throw new EmailDeliveryException("Failed to send email to " + toEmail, e);
+        }
+    }
 }

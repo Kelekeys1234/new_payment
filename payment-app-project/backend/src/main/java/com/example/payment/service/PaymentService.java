@@ -105,26 +105,35 @@ public class PaymentService {
         String receiptFileName = receipt == null || receipt.isEmpty() ? null
                 : receiptVerificationService.verifyAndStore(receipt, request.getAmount(), request.getCurrency());
         User user = null;
-        String phone = request.getPhoneNumber();
+        String phone = request.getPhoneNumber() == null || request.getPhoneNumber().isBlank()
+                ? null : request.getPhoneNumber().trim();
+        String email = request.getEmail() == null || request.getEmail().isBlank()
+                ? null : request.getEmail().trim().toLowerCase(java.util.Locale.ROOT);
 
-        if (phone != null && !phone.isBlank()) {
+        if (email != null) {
+            user = userRepository.findByEmailIgnoreCase(email).orElse(null);
+        } else if (phone != null) {
             user = userService.findUserByPhoneNumber(phone).orElse(null);
-            if (user == null && request.getFullName() != null && !request.getFullName().isBlank()) {
+        }
+
+        if (user == null && phone != null) {
+            if (request.getFullName() != null && !request.getFullName().isBlank()) {
                 // Create a lightweight user when fullName provided
                 user = userService.findOrCreateUser(phone, request.getFullName(), request.getCreatedBy());
             }
-            // If user still null and caller is a non-visitor, fail early with helpful message
-            if (user == null && Boolean.FALSE.equals(request.getIsVisitor())) {
-                throw new IllegalArgumentException("No user found with phone number " + phone + ". Please register first or provide a full name to create a user.");
-            }
-        } else if (Boolean.FALSE.equals(request.getIsVisitor())) {
-            // Non-visitors must provide a phone number
-            throw new IllegalArgumentException("Phone number is required for registered members/workers.");
+        }
+        if (user == null && Boolean.FALSE.equals(request.getIsVisitor())) {
+            throw new IllegalArgumentException("No registered user found for that email or phone number. Please register first.");
+        }
+        if (user == null && phone == null && email == null) {
+            throw new IllegalArgumentException("Enter an email address or phone number.");
         }
 
         Payment.PaymentBuilder builder = Payment.builder()
                 .id(generateNextPaymentId())
                 .visitor(Boolean.TRUE.equals(request.getIsVisitor()))
+                .payerEmail(user != null && user.getEmail() != null ? user.getEmail() : email)
+                .payerName(user != null ? user.getFullName() : request.getFullName())
                 .paymentType(request.getPaymentType())
                 .paymentPurpose(request.getPaymentPurpose())
                 .paymentFrequency(request.getPaymentFrequency())
@@ -141,7 +150,9 @@ public class PaymentService {
         Payment payment = builder.build();
 
         Payment saved = paymentRepository.save(payment);
-        String payerName = user != null ? user.getFullName() : saved.getCreatedBy();
+        String payerName = user != null ? user.getFullName()
+                : (saved.getPayerName() != null && !saved.getPayerName().isBlank()
+                ? saved.getPayerName() : saved.getCreatedBy());
         paymentNotificationService.notifyAdmin(saved.getId(), saved.getConfirmationToken(), payerName,
                 saved.getAmount(), saved.getCurrency().name(), saved.getCreated());
         return toResponse(saved, user);
@@ -151,7 +162,16 @@ public class PaymentService {
         Payment payment = findByConfirmationToken(token);
         if (payment.getConfirmationStatus() == PaymentConfirmationStatus.PENDING) {
             payment.setConfirmationStatus(PaymentConfirmationStatus.CONFIRMED);
-            paymentRepository.save(payment);
+            payment = paymentRepository.save(payment);
+            User confirmedUser = payment.getUserId() != null
+                    ? userRepository.findById(payment.getUserId()).orElse(null) : null;
+            String recipient = confirmedUser != null && confirmedUser.getEmail() != null
+                    ? confirmedUser.getEmail() : payment.getPayerEmail();
+            String payerName = confirmedUser != null ? confirmedUser.getFullName()
+                    : (payment.getPayerName() != null && !payment.getPayerName().isBlank()
+                    ? payment.getPayerName() : payment.getCreatedBy());
+            paymentNotificationService.notifyPayerVerified(payment.getId(), recipient, payerName,
+                    payment.getAmount(), payment.getCurrency().name());
         }
         User user = payment.getUserId() != null ? userRepository.findById(payment.getUserId()).orElse(null) : null;
         return toResponse(payment, user);
@@ -254,8 +274,9 @@ public class PaymentService {
         return PaymentResponse.builder()
                 .id(payment.getId())
                 .userId(payment.getUserId())
-                .userName(user != null ? user.getFullName() : null)
+                .userName(user != null ? user.getFullName() : payment.getPayerName())
                 .phoneNumber(user != null ? user.getPhoneNumber() : null)
+                .email(user != null ? user.getEmail() : payment.getPayerEmail())
                 .isVisitor(payment.isVisitor())
                 .paymentType(payment.getPaymentType())
                 .paymentPurpose(payment.getPaymentPurpose())

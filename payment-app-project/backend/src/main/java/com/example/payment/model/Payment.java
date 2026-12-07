@@ -27,6 +27,10 @@ public class Payment {
     @Indexed
     private Long userId;
 
+    // Used to notify a visitor who is not linked to a registered user profile.
+    private String payerEmail;
+    private String payerName;
+
     private boolean visitor;
     private PaymentType paymentType;
     private PaymentPurpose paymentPurpose;

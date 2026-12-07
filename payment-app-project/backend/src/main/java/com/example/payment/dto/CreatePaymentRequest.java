@@ -32,6 +32,9 @@ public class CreatePaymentRequest {
     // Phone number is optional for visitors; frontend enforces it for non-visitors.
     private String phoneNumber;
 
+    // Email may be used instead of a phone number to identify a giver.
+    private String email;
+
     /**
      * Required only when the phone number does not correspond to an existing user.
      */

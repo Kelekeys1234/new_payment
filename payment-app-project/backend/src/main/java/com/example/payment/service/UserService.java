@@ -25,12 +25,15 @@ public class UserService {
     private final UserRepository userRepository;
     private final PaymentRepository paymentRepository;
     private final SequenceGeneratorService sequenceGeneratorService;
+    private final PaymentNotificationService paymentNotificationService;
 
     public UserService(UserRepository userRepository, PaymentRepository paymentRepository,
-                        SequenceGeneratorService sequenceGeneratorService) {
+                        SequenceGeneratorService sequenceGeneratorService,
+                        PaymentNotificationService paymentNotificationService) {
         this.userRepository = userRepository;
         this.paymentRepository = paymentRepository;
         this.sequenceGeneratorService = sequenceGeneratorService;
+        this.paymentNotificationService = paymentNotificationService;
     }
 
     public List<UserResponse> getAllUsers() {
@@ -52,6 +55,14 @@ public class UserService {
         return toResponse(user);
     }
 
+    public UserResponse searchByIdentifier(String identifier) {
+        Optional<User> user = identifier != null && identifier.contains("@")
+                ? userRepository.findByEmailIgnoreCase(identifier.trim())
+                : findUserByPhoneNumber(identifier);
+        return user.map(this::toResponse).orElseThrow(() -> new ResourceNotFoundException(
+                "No user found with email or phone number " + identifier));
+    }
+
     Optional<User> findUserByPhoneNumber(String phoneNumber) {
         return PhoneUtils.lookupVariants(phoneNumber).stream()
                 .map(userRepository::findByPhoneNumber)
@@ -60,7 +71,7 @@ public class UserService {
     }
 
     /**
-     * Full registration flow. Email is optional; when provided, it must be unique.
+     * Full registration flow. Email is required and must be unique.
      */
     public UserResponse createUser(CreateUserRequest request) {
         String normalizedPhone = normalizePhone(request.getPhoneNumber());
@@ -88,7 +99,9 @@ public class UserService {
                 .created(LocalDateTime.now())
                 .build();
 
-        return toResponse(userRepository.save(user));
+        UserResponse created = toResponse(userRepository.save(user));
+        paymentNotificationService.notifyUserJoined(created);
+        return created;
     }
 
     /**

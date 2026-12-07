@@ -18,13 +18,13 @@ export const userService = {
   },
 
   /**
-   * Looks up a user by phone number. Returns null (rather than throwing) when
+   * Looks up a user by email address or phone number. Returns null (rather than throwing) when
    * no user has that phone number yet, since "not found" is an expected outcome
    * of this call, not an error condition, in the payment form flow.
    */
-  async searchByPhone(phone: string): Promise<User | null> {
+  async searchByIdentifier(identifier: string): Promise<User | null> {
     try {
-      const { data } = await api.get<User>("/users/search", { params: { phone } });
+      const { data } = await api.get<User>("/users/search", { params: { identifier } });
       return data;
     } catch (error: any) {
       if (error?.response?.status === 404) {

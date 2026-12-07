@@ -6,9 +6,10 @@ export type PaymentConfirmationStatus = "PENDING" | "CONFIRMED" | "NOT_CONFIRMED
 
 export interface Payment {
   id: string;
-  userId: number;
+  userId: number | null;
   userName: string | null;
   phoneNumber: string | null;
+  email: string | null;
   isVisitor: boolean;
   paymentType: PaymentType;
   paymentPurpose: PaymentPurpose;
@@ -24,6 +25,7 @@ export interface Payment {
 export interface CreatePaymentRequest {
   createdBy: string;
   phoneNumber?: string;
+  email?: string;
   fullName?: string;
   isVisitor: boolean;
   paymentType: PaymentType;

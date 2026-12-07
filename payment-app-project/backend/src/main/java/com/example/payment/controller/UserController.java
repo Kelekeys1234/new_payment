@@ -46,8 +46,13 @@ public class UserController {
     }
 
     @GetMapping("/search")
-    public ResponseEntity<UserResponse> searchByPhone(@RequestParam String phone) {
-        return ResponseEntity.ok(userService.searchByPhone(phone));
+    public ResponseEntity<UserResponse> searchByPhone(@RequestParam(required = false) String identifier,
+                                                       @RequestParam(required = false) String phone) {
+        String query = identifier != null ? identifier : phone;
+        if (query == null || query.isBlank()) {
+            throw new IllegalArgumentException("Email address or phone number is required.");
+        }
+        return ResponseEntity.ok(userService.searchByIdentifier(query));
     }
 
     @PostMapping

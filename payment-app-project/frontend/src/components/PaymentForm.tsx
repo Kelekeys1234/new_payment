@@ -19,7 +19,7 @@ type LookupStatus = "idle" | "checking" | "found" | "not-found";
 interface FormErrors {
   createdBy?: string;
   isVisitor?: string;
-  phoneNumber?: string;
+  contact?: string;
   name?: string;
   paymentType?: string;
   paymentFrequency?: string;
@@ -29,12 +29,13 @@ interface FormErrors {
 }
 
 const PHONE_PATTERN = /^\+?[0-9]{7,15}$/;
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export default function PaymentForm({ onSubmitted }: { onSubmitted?: () => void }) {
   const navigate = useNavigate();
   const [createdBy, setCreatedBy] = useState("");
   const [isVisitor, setIsVisitor] = useState<boolean | null>(null);
-  const [phoneNumber, setPhoneNumber] = useState("");
+  const [contact, setContact] = useState("");
   const [lookupStatus, setLookupStatus] = useState<LookupStatus>("idle");
   const [foundUser, setFoundUser] = useState<User | null>(null);
   const [newUserName, setNewUserName] = useState("");
@@ -56,7 +57,8 @@ export default function PaymentForm({ onSubmitted }: { onSubmitted?: () => void 
   useEffect(() => {
     if (debounceRef.current) clearTimeout(debounceRef.current);
 
-    if (!PHONE_PATTERN.test(phoneNumber.trim())) {
+    const identifier = contact.trim();
+    if (!EMAIL_PATTERN.test(identifier) && !PHONE_PATTERN.test(identifier)) {
       setLookupStatus("idle");
       setFoundUser(null);
       return;
@@ -65,7 +67,7 @@ export default function PaymentForm({ onSubmitted }: { onSubmitted?: () => void 
     setLookupStatus("checking");
     debounceRef.current = setTimeout(async () => {
       try {
-        const user = await userService.searchByPhone(phoneNumber.trim());
+        const user = await userService.searchByIdentifier(identifier);
         if (user) {
           setFoundUser(user);
           setLookupStatus("found");
@@ -83,7 +85,7 @@ export default function PaymentForm({ onSubmitted }: { onSubmitted?: () => void 
     return () => {
       if (debounceRef.current) clearTimeout(debounceRef.current);
     };
-  }, [phoneNumber]);
+  }, [contact]);
 
   // Non-visitors are expected to already be registered members/workers. If their phone
   // number doesn't match any existing user, send them to the registration page instead of
@@ -91,9 +93,10 @@ export default function PaymentForm({ onSubmitted }: { onSubmitted?: () => void 
   useEffect(() => {
     if (isVisitor === false && lookupStatus === "not-found") {
       alert("This phone number was not found in Nehemiah Builders Partners records. Please register first.");
-      navigate("/register", { state: { phoneNumber: phoneNumber.trim() } });
+      const value = contact.trim();
+      navigate("/register", { state: EMAIL_PATTERN.test(value) ? { email: value } : { phoneNumber: value } });
     }
-  }, [isVisitor, lookupStatus, phoneNumber, navigate]);
+  }, [isVisitor, lookupStatus, contact, navigate]);
 
   function validate(): boolean {
     const next: FormErrors = {};
@@ -104,22 +107,18 @@ export default function PaymentForm({ onSubmitted }: { onSubmitted?: () => void 
     if (isVisitor === null) {
       next.isVisitor = "Please select whether you are a visitor.";
     }
-    // Phone is required for non-visitors; optional for visitors
+    const identifier = contact.trim();
+    if (!identifier) {
+      next.phoneNumber = "Enter your email address or phone number.";
+    } else if (!EMAIL_PATTERN.test(identifier) && !PHONE_PATTERN.test(identifier)) {
+      next.phoneNumber = "Enter a valid email address or phone number.";
+    }
     if (isVisitor === false) {
-      if (!phoneNumber.trim()) {
-        next.phoneNumber = "Phone number is required.";
-      } else if (!PHONE_PATTERN.test(phoneNumber.trim())) {
-        next.phoneNumber = "Enter a valid phone number (digits only, 7-15 characters).";
-      }
       if (lookupStatus === "not-found") {
-        next.phoneNumber = "This number is not registered. Please complete registration first.";
+        next.phoneNumber = "This email or phone is not registered. Please complete registration first.";
       }
-    } else {
-      // visitor: allow empty phone; if provided, validate format
-      if (phoneNumber.trim() && !PHONE_PATTERN.test(phoneNumber.trim())) {
-        next.phoneNumber = "Enter a valid phone number (digits only, 7-15 characters).";
-      }
-      // name is optional for visitors
+    } else if (lookupStatus === "not-found" && !newUserName.trim()) {
+      next.name = "Name is required for a new giver.";
     }
     if (!paymentType) {
       next.paymentType = "Select a payment type.";
@@ -155,7 +154,8 @@ export default function PaymentForm({ onSubmitted }: { onSubmitted?: () => void 
     try {
       const payment = await paymentService.create({
         createdBy: createdBy.trim(),
-        phoneNumber: phoneNumber.trim() || undefined,
+        phoneNumber: PHONE_PATTERN.test(contact.trim()) ? contact.trim() : undefined,
+        email: EMAIL_PATTERN.test(contact.trim()) ? contact.trim() : undefined,
         fullName: newUserName.trim() || undefined,
         isVisitor: Boolean(isVisitor),
         paymentType: paymentType as PaymentType,
@@ -176,7 +176,7 @@ export default function PaymentForm({ onSubmitted }: { onSubmitted?: () => void 
   function resetForm() {
     setCreatedBy("");
     setIsVisitor(null);
-    setPhoneNumber("");
+    setContact("");
     setLookupStatus("idle");
     setFoundUser(null);
     setNewUserName("");
@@ -239,27 +239,20 @@ export default function PaymentForm({ onSubmitted }: { onSubmitted?: () => void 
         {errors.isVisitor && <div className="field-error">{errors.isVisitor}</div>}
       </div>
 
-      {/* Phone number + lookup */}
+      {/* Email or phone lookup */}
       <div className="field">
         <label className="field-label" htmlFor="phone">
-          Phone Number<span className="field-required">*</span>
+          Email or Phone Number<span className="field-required">*</span>
         </label>
-        <div className="phone-row">
-          <div className="select-wrap phone-code">
-            <select className="select-input" defaultValue="+234" disabled>
-              <option value="+234">🇳🇬 +234</option>
-            </select>
-          </div>
-          <input
-            id="phone"
-            className={"text-input" + (errors.phoneNumber ? " has-error" : "")}
-            type="tel"
-            inputMode="numeric"
-            placeholder="08012345678"
-            value={phoneNumber}
-            onChange={(e) => setPhoneNumber(e.target.value)}
-          />
-        </div>
+        <input
+          id="phone"
+          className={"text-input" + (errors.phoneNumber ? " has-error" : "")}
+          type={contact.includes("@") ? "email" : "tel"}
+          inputMode={contact.includes("@") ? "email" : "tel"}
+          placeholder="name@example.com or 08012345678"
+          value={contact}
+          onChange={(e) => setContact(e.target.value)}
+        />
         {errors.phoneNumber && <div className="field-error">{errors.phoneNumber}</div>}
 
         {lookupStatus === "checking" && (
@@ -276,7 +269,7 @@ export default function PaymentForm({ onSubmitted }: { onSubmitted?: () => void 
         )}
         {lookupStatus === "not-found" && isVisitor === false && (
           <div className="user-status not-found" style={{ marginTop: 12 }}>
-            Not found in membership records — redirecting to registration...
+              Not found in membership records — redirecting to registration...
           </div>
         )}
         {lookupStatus === "not-found" && isVisitor !== false && (
@@ -297,7 +290,7 @@ export default function PaymentForm({ onSubmitted }: { onSubmitted?: () => void 
             />
             {errors.name && <div className="field-error">{errors.name}</div>}
             <div className="field-hint">
-              This creates a basic record. For full registration (email, address, member/worker),
+              This creates a basic payment record. For full registration (email, address, member/worker),
               use the <a href="/register">User Registration</a> page.
             </div>
           </div>

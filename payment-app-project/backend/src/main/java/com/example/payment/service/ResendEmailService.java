@@ -66,6 +66,11 @@ public class ResendEmailService implements EmailService {
     }
 
     private void send(String toEmail, String subject, String html) {
+        sendMessage(toEmail, subject, html);
+    }
+
+    @Override
+    public void sendMessage(String toEmail, String subject, String html) {
         if (apiKey.isBlank() || fromAddress.isBlank()) {
             throw new EmailDeliveryException(
                     "Resend email is not configured. Set APP_MAIL_API_KEY and APP_MAIL_FROM on the backend.", null);

@@ -22,6 +22,7 @@ public class PaymentResponse {
     private Long userId;
     private String userName;
     private String phoneNumber;
+    private String email;
 
     // Explicit @JsonProperty is required here: Jackson's default bean-naming convention
     // strips the "is" prefix off boolean getters (isVisitor() -> "visitor"), which would

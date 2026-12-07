@@ -28,4 +28,9 @@ public class LoggingEmailService implements EmailService {
         log.info("[EMAIL-STUB] Payment confirmation for {} - {} paid {} {} at {} -> confirm: {} | reject: {}",
                 toEmail, payerName, amount, currency, submittedAt, confirmUrl, rejectUrl);
     }
+
+    @Override
+    public void sendMessage(String toEmail, String subject, String html) {
+        log.info("[EMAIL-STUB] Email to {} with subject: {}", toEmail, subject);
+    }
 }
