@@ -73,8 +73,8 @@ The app opens on **http://localhost:5173**. The frontend API base URL is configu
 
 ### Wallet email delivery
 
-The backend uses Resend's HTTPS API by default for wallet verification codes and payment
-notifications. Set `APP_MAIL_API_KEY` to a Resend API key and `APP_MAIL_FROM` to a sender on a
-verified domain in the backend hosting environment. Railway Free, Trial, and Hobby plans require
-an HTTPS email API because outbound SMTP is available only on Railway Pro. The Vercel frontend
-includes the verification-code entry step during wallet activation.
+The backend uses Brevo's HTTPS transactional email API by default for wallet verification codes and
+payment notifications. Set `APP_MAIL_API_KEY` to a Brevo API key, `APP_MAIL_FROM` to a verified sender
+email address, and optionally `APP_MAIL_FROM_NAME` to the display name in the backend hosting
+environment. Railway Free, Trial, and Hobby plans require an HTTPS email API because outbound SMTP
+is disabled. The Vercel frontend includes the verification-code entry step during wallet activation.
