@@ -109,13 +109,13 @@ export default function PaymentForm({ onSubmitted }: { onSubmitted?: () => void 
     }
     const identifier = contact.trim();
     if (!identifier) {
-      next.phoneNumber = "Enter your email address or phone number.";
+      next.contact = "Enter your email address or phone number.";
     } else if (!EMAIL_PATTERN.test(identifier) && !PHONE_PATTERN.test(identifier)) {
-      next.phoneNumber = "Enter a valid email address or phone number.";
+      next.contact = "Enter a valid email address or phone number.";
     }
     if (isVisitor === false) {
       if (lookupStatus === "not-found") {
-        next.phoneNumber = "This email or phone is not registered. Please complete registration first.";
+        next.contact = "This email or phone is not registered. Please complete registration first.";
       }
     } else if (lookupStatus === "not-found" && !newUserName.trim()) {
       next.name = "Name is required for a new giver.";
@@ -246,14 +246,14 @@ export default function PaymentForm({ onSubmitted }: { onSubmitted?: () => void 
         </label>
         <input
           id="phone"
-          className={"text-input" + (errors.phoneNumber ? " has-error" : "")}
+          className={"text-input" + (errors.contact ? " has-error" : "")}
           type={contact.includes("@") ? "email" : "tel"}
           inputMode={contact.includes("@") ? "email" : "tel"}
           placeholder="name@example.com or 08012345678"
           value={contact}
           onChange={(e) => setContact(e.target.value)}
         />
-        {errors.phoneNumber && <div className="field-error">{errors.phoneNumber}</div>}
+        {errors.contact && <div className="field-error">{errors.contact}</div>}
 
         {lookupStatus === "checking" && (
           <div className="user-status not-found">
